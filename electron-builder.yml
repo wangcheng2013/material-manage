@@ -1,0 +1,24 @@
+appId: com.material.manage
+productName: 素材管理系统
+directories:
+  buildResources: build
+  output: dist
+files:
+  - '!**/.vscode/*'
+  - '!src/*'
+  - '!electron.vite.config.*'
+  - '!{tsconfig.json,tsconfig.node.json,tsconfig.web.json}'
+asarUnpack:
+  - '**/node_modules/sql.js/dist/*'
+win:
+  icon: build/icon.png
+  signAndEditExecutable: false
+  target:
+    - nsis
+    - portable
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  shortcutName: 素材管理系统
+portable:
+  artifactName: ${productName}-${version}-portable.exe
