@@ -288,10 +288,13 @@ function ensureSchema(database: Database): void {
   database.run(`INSERT OR IGNORE INTO id_seq (prefix, next_num) VALUES ('SKU', 1)`)
   database.run(`INSERT OR IGNORE INTO id_seq (prefix, next_num) VALUES ('RMM', 1)`)
   database.run(`INSERT OR IGNORE INTO id_seq (prefix, next_num) VALUES ('RMMG', 1)`)
+  database.run(`INSERT OR IGNORE INTO id_seq (prefix, next_num) VALUES ('SS', 1)`)
+  database.run(`INSERT OR IGNORE INTO id_seq (prefix, next_num) VALUES ('HK', 1)`)
 
   migrateVtVideoMeta(database)
   migrateMmMeta(database)
   migrateRmmTables(database)
+  migratePromptTables(database)
 }
 
 // 为 VT 表补充视频分辨率与时长字段
@@ -436,8 +439,70 @@ export function getDb(): Database {
   return db
 }
 
+// 创建风格库、勾子库表
+function migratePromptTables(database: Database): void {
+  database.run(`
+    CREATE TABLE IF NOT EXISTS ss_style (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      description TEXT,
+      main_prompt TEXT NOT NULL,
+      struct_prompt TEXT,
+      main_prompt_en TEXT,
+      struct_prompt_en TEXT,
+      demo_video_path TEXT,
+      demo_pic_path TEXT,
+      is_valid INTEGER DEFAULT 1,
+      create_time TEXT NOT NULL,
+      modify_time TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS ss_tag (
+      ss_id TEXT NOT NULL,
+      tag_id TEXT NOT NULL,
+      PRIMARY KEY (ss_id, tag_id)
+    );
+
+    CREATE TABLE IF NOT EXISTS hk_hook (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      description TEXT,
+      main_prompt TEXT NOT NULL,
+      struct_prompt TEXT,
+      main_prompt_en TEXT,
+      struct_prompt_en TEXT,
+      demo_video_path TEXT,
+      demo_pic_path TEXT,
+      is_valid INTEGER DEFAULT 1,
+      create_time TEXT NOT NULL,
+      modify_time TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS hk_tag (
+      hk_id TEXT NOT NULL,
+      tag_id TEXT NOT NULL,
+      PRIMARY KEY (hk_id, tag_id)
+    );
+  `)
+  ensurePromptColumns(database, 'ss_style')
+  ensurePromptColumns(database, 'hk_hook')
+}
+
+// 为已有风格/勾子表补充名称和描述
+function ensurePromptColumns(database: Database, table: string): void {
+  const stmt = database.prepare(`PRAGMA table_info(${table})`)
+  const names = new Set<string>()
+  while (stmt.step()) {
+    const row = stmt.getAsObject() as { name: string }
+    names.add(row.name)
+  }
+  stmt.free()
+  if (!names.has('name')) database.run(`ALTER TABLE ${table} ADD COLUMN name TEXT`)
+  if (!names.has('description')) database.run(`ALTER TABLE ${table} ADD COLUMN description TEXT`)
+}
+
 // 生成前缀编号，如 VT00001
-export function nextId(prefix: 'VT' | 'MM' | 'TG' | 'SKU' | 'RMM' | 'RMMG'): string {
+export function nextId(prefix: 'VT' | 'MM' | 'TG' | 'SKU' | 'RMM' | 'RMMG' | 'SS' | 'HK'): string {
   const row = queryOne<{ next_num: number }>('SELECT next_num FROM id_seq WHERE prefix = ?', [
     prefix
   ])

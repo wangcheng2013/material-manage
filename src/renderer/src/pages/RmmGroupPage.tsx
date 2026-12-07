@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   Button,
+  Descriptions,
+  Drawer,
   Form,
   Input,
   Modal,
@@ -11,12 +13,12 @@ import {
   Typography,
   message
 } from 'antd'
-import { CloudSyncOutlined, PlusOutlined, SearchOutlined } from '@ant-design/icons'
+import { CloudSyncOutlined, EyeOutlined, PlusOutlined, SearchOutlined } from '@ant-design/icons'
 import type { ColumnsType } from 'antd/es/table'
-import type { RmmGroup } from '../../../shared/types'
+import type { RmmGroup, RmmGroupDetail } from '../../../shared/types'
 import { formatTime, unwrap } from '../utils'
 
-const { Title } = Typography
+const { Title, Text, Paragraph } = Typography
 const { TextArea } = Input
 
 // 渲染分组同步状态标签
@@ -32,6 +34,15 @@ function syncStatusTag(status: string): JSX.Element {
   return <Tag color={item.color}>{item.label}</Tag>
 }
 
+// 远程组状态文案
+function remoteStatusText(status: number | null | undefined): string {
+  if (status === 1) return '可用'
+  if (status === 0) return '处理中'
+  if (status === 2) return '失败'
+  if (status == null) return '-'
+  return String(status)
+}
+
 // 远程素材分组管理页
 export default function RmmGroupPage(): JSX.Element {
   const [list, setList] = useState<RmmGroup[]>([])
@@ -42,6 +53,9 @@ export default function RmmGroupPage(): JSX.Element {
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState<RmmGroup | null>(null)
   const [syncingId, setSyncingId] = useState<string | null>(null)
+  const [detailOpen, setDetailOpen] = useState(false)
+  const [detailLoading, setDetailLoading] = useState(false)
+  const [detail, setDetail] = useState<RmmGroupDetail | null>(null)
   const [form] = Form.useForm()
 
   const load = useCallback(async () => {
@@ -71,6 +85,27 @@ export default function RmmGroupPage(): JSX.Element {
     setEditing(record)
     form.setFieldsValue({ name: record.name, description: record.description || '' })
     setOpen(true)
+  }
+
+  // 打开详情抽屉
+  const onOpenDetail = async (record: RmmGroup): Promise<void> => {
+    setDetailOpen(true)
+    setDetailLoading(true)
+    setDetail(null)
+    try {
+      setDetail(await unwrap(window.api.rmmGroup.detail(record.id)))
+    } catch (e: unknown) {
+      message.error(e instanceof Error ? e.message : String(e))
+      setDetailOpen(false)
+    } finally {
+      setDetailLoading(false)
+    }
+  }
+
+  // 关闭详情
+  const onCloseDetail = (): void => {
+    setDetailOpen(false)
+    setDetail(null)
   }
 
   // 提交表单
@@ -105,6 +140,9 @@ export default function RmmGroupPage(): JSX.Element {
       await unwrap(window.api.rmmGroup.sync(id))
       message.success('分组已同步远程')
       await load()
+      if (detailOpen && detail?.local.id === id) {
+        setDetail(await unwrap(window.api.rmmGroup.detail(id)))
+      }
     } finally {
       setSyncingId(null)
     }
@@ -147,10 +185,18 @@ export default function RmmGroupPage(): JSX.Element {
     {
       title: '操作',
       key: 'actions',
-      width: 220,
+      width: 260,
       fixed: 'right',
       render: (_, record) => (
         <Space size={4}>
+          <Button
+            type="link"
+            size="small"
+            icon={<EyeOutlined />}
+            onClick={() => void onOpenDetail(record)}
+          >
+            详情
+          </Button>
           <Button type="link" size="small" onClick={() => onEdit(record)}>
             编辑
           </Button>
@@ -172,6 +218,9 @@ export default function RmmGroupPage(): JSX.Element {
       )
     }
   ]
+
+  const local = detail?.local
+  const remote = detail?.remote
 
   return (
     <div>
@@ -236,6 +285,93 @@ export default function RmmGroupPage(): JSX.Element {
           </Form.Item>
         </Form>
       </Modal>
+
+      <Drawer
+        title={local ? `分组详情 ${local.id}` : '分组详情'}
+        width={560}
+        open={detailOpen}
+        onClose={onCloseDetail}
+        destroyOnClose
+        loading={detailLoading}
+        extra={
+          local && (
+            <Button
+              icon={<CloudSyncOutlined />}
+              loading={syncingId === local.id}
+              onClick={() => void onSync(local.id)}
+            >
+              同步远程
+            </Button>
+          )
+        }
+      >
+        {local && (
+          <>
+            <Title level={5} style={{ marginTop: 0 }}>
+              本地信息
+            </Title>
+            <Descriptions column={1} size="small" labelStyle={{ width: 140, color: '#666' }}>
+              <Descriptions.Item label="编号">{local.id}</Descriptions.Item>
+              <Descriptions.Item label="分组名称">{local.name}</Descriptions.Item>
+              <Descriptions.Item label="描述">{local.description || '-'}</Descriptions.Item>
+              <Descriptions.Item label="类型">{local.group_type || 'AIGC'}</Descriptions.Item>
+              <Descriptions.Item label="同步状态">
+                {syncStatusTag(local.sync_status)}
+                {local.sync_error && (
+                  <Paragraph type="danger" style={{ marginBottom: 0, marginTop: 4 }}>
+                    {local.sync_error}
+                  </Paragraph>
+                )}
+              </Descriptions.Item>
+              <Descriptions.Item label="组内素材数">{local.material_count}</Descriptions.Item>
+              <Descriptions.Item label="远程本地 ID">
+                {local.remote_group_local_id ?? '-'}
+              </Descriptions.Item>
+              <Descriptions.Item label="远程组 ID">
+                {local.remote_group_id ? <Text copyable>{local.remote_group_id}</Text> : '-'}
+              </Descriptions.Item>
+              <Descriptions.Item label="最近同步">
+                {local.last_sync_time ? formatTime(local.last_sync_time) : '-'}
+              </Descriptions.Item>
+              <Descriptions.Item label="创建时间">{formatTime(local.create_time)}</Descriptions.Item>
+              <Descriptions.Item label="修改时间">{formatTime(local.modify_time)}</Descriptions.Item>
+            </Descriptions>
+
+            <Title level={5} style={{ marginTop: 24 }}>
+              远程素材组
+            </Title>
+            {!local.remote_group_local_id ? (
+              <Paragraph type="secondary">尚未同步到远程，暂无远程组信息。</Paragraph>
+            ) : detail?.remote_error ? (
+              <Paragraph type="danger">{detail.remote_error}</Paragraph>
+            ) : remote ? (
+              <Descriptions column={1} size="small" labelStyle={{ width: 140, color: '#666' }}>
+                <Descriptions.Item label="远程本地 ID">{remote.id}</Descriptions.Item>
+                <Descriptions.Item label="字节组 ID">
+                  {remote.groupId ? <Text copyable>{remote.groupId}</Text> : '-'}
+                </Descriptions.Item>
+                <Descriptions.Item label="组名">{remote.groupName || '-'}</Descriptions.Item>
+                <Descriptions.Item label="描述">{remote.groupDesc || '-'}</Descriptions.Item>
+                <Descriptions.Item label="类型">{remote.groupType || '-'}</Descriptions.Item>
+                <Descriptions.Item label="供应商">{remote.provider || '-'}</Descriptions.Item>
+                <Descriptions.Item label="状态">
+                  {remoteStatusText(remote.status)}
+                </Descriptions.Item>
+                <Descriptions.Item label="pin">{remote.pin || '-'}</Descriptions.Item>
+                <Descriptions.Item label="appId">{remote.appId || '-'}</Descriptions.Item>
+                <Descriptions.Item label="远程创建时间">
+                  {remote.createTime || '-'}
+                </Descriptions.Item>
+                <Descriptions.Item label="远程更新时间">
+                  {remote.updateTime || '-'}
+                </Descriptions.Item>
+              </Descriptions>
+            ) : (
+              <Paragraph type="secondary">暂无远程数据</Paragraph>
+            )}
+          </>
+        )}
+      </Drawer>
     </div>
   )
 }

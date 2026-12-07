@@ -10,7 +10,8 @@
     "build": "electron-vite build",
     "preview": "electron-vite preview",
     "dist:win": "npm run build && electron-builder --win",
-    "export:aitemplate": "node scripts/export-aitemplate.mjs"
+    "export:aitemplate": "node scripts/export-aitemplate.mjs",
+    "export:lingjing": "node scripts/export-lingjing.mjs"
   },
   "dependencies": {
     "@ant-design/icons": "^5.6.1",

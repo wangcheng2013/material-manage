@@ -36,6 +36,36 @@ export interface VtTemplate {
   tag_names: string[]
 }
 
+export interface PromptAsset {
+  id: string
+  name: string
+  description: string | null
+  main_prompt: string
+  struct_prompt: string | null
+  main_prompt_en: string | null
+  struct_prompt_en: string | null
+  demo_video_path: string | null
+  demo_pic_path: string | null
+  is_valid: number
+  create_time: string
+  modify_time: string
+  tag_ids: string[]
+  tag_names: string[]
+}
+
+export interface PromptAssetInput {
+  name: string
+  description?: string | null
+  main_prompt: string
+  struct_prompt?: string | null
+  main_prompt_en?: string | null
+  struct_prompt_en?: string | null
+  demo_video_path?: string | null
+  demo_pic_path?: string | null
+  is_valid?: number
+  tag_ids?: string[]
+}
+
 export interface VtInput {
   main_prompt: string
   struct_prompt?: string | null
@@ -193,6 +223,27 @@ export interface RmmGroupInput {
   name: string
   description?: string | null
   group_type?: string | null
+}
+
+export interface RmmRemoteGroupInfo {
+  id: number
+  groupId?: string
+  groupName?: string
+  groupDesc?: string | null
+  groupType?: string
+  provider?: string
+  pin?: string
+  appId?: string
+  refType?: number
+  status?: number
+  createTime?: string
+  updateTime?: string
+}
+
+export interface RmmGroupDetail {
+  local: RmmGroup
+  remote: RmmRemoteGroupInfo | null
+  remote_error: string | null
 }
 
 export interface RmmMaterial {

@@ -114,6 +114,12 @@ export default function SettingsPage(): JSX.Element {
               <br />
               查询远程分组：
               <Text code>{paths.apiBaseUrl}/api/rmm-group/RMMG00001</Text>
+              <br />
+              查询风格：
+              <Text code>{paths.apiBaseUrl}/api/ss/SS00001</Text>
+              <br />
+              查询勾子：
+              <Text code>{paths.apiBaseUrl}/api/hk/HK00001</Text>
             </Paragraph>
           </div>
         </Space>

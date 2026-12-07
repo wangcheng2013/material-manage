@@ -7,9 +7,12 @@ import type {
   ModelMaterial,
   PdInput,
   ProductMaterial,
+  PromptAsset,
+  PromptAssetInput,
   RmmConfig,
   RmmConfigInput,
   RmmGroup,
+  RmmGroupDetail,
   RmmGroupInput,
   RmmListQuery,
   RmmMaterial,
@@ -89,6 +92,28 @@ const api = {
     remove: (id: string): Promise<ApiResult<void>> => ipcRenderer.invoke('pd:remove', id)
   },
 
+  ss: {
+    list: (query?: ListQuery): Promise<ApiResult<PromptAsset[]>> =>
+      ipcRenderer.invoke('ss:list', query),
+    get: (id: string): Promise<ApiResult<PromptAsset | null>> => ipcRenderer.invoke('ss:get', id),
+    create: (input: PromptAssetInput): Promise<ApiResult<PromptAsset>> =>
+      ipcRenderer.invoke('ss:create', input),
+    update: (id: string, input: PromptAssetInput): Promise<ApiResult<PromptAsset>> =>
+      ipcRenderer.invoke('ss:update', id, input),
+    remove: (id: string): Promise<ApiResult<void>> => ipcRenderer.invoke('ss:remove', id)
+  },
+
+  hk: {
+    list: (query?: ListQuery): Promise<ApiResult<PromptAsset[]>> =>
+      ipcRenderer.invoke('hk:list', query),
+    get: (id: string): Promise<ApiResult<PromptAsset | null>> => ipcRenderer.invoke('hk:get', id),
+    create: (input: PromptAssetInput): Promise<ApiResult<PromptAsset>> =>
+      ipcRenderer.invoke('hk:create', input),
+    update: (id: string, input: PromptAssetInput): Promise<ApiResult<PromptAsset>> =>
+      ipcRenderer.invoke('hk:update', id, input),
+    remove: (id: string): Promise<ApiResult<void>> => ipcRenderer.invoke('hk:remove', id)
+  },
+
   rmm: {
     getConfig: (): Promise<ApiResult<RmmConfig>> => ipcRenderer.invoke('rmm:getConfig'),
     setConfig: (input: RmmConfigInput): Promise<ApiResult<RmmConfig>> =>
@@ -105,7 +130,9 @@ const api = {
     update: (id: string, input: RmmGroupInput): Promise<ApiResult<RmmGroup>> =>
       ipcRenderer.invoke('rmmGroup:update', id, input),
     remove: (id: string): Promise<ApiResult<void>> => ipcRenderer.invoke('rmmGroup:remove', id),
-    sync: (id: string): Promise<ApiResult<RmmGroup>> => ipcRenderer.invoke('rmmGroup:sync', id)
+    sync: (id: string): Promise<ApiResult<RmmGroup>> => ipcRenderer.invoke('rmmGroup:sync', id),
+    detail: (id: string): Promise<ApiResult<RmmGroupDetail>> =>
+      ipcRenderer.invoke('rmmGroup:detail', id)
   },
 
   rmmMaterial: {

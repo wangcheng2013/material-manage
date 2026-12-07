@@ -5,6 +5,7 @@ import { getMm } from './services/mm'
 import { getPd } from './services/pd'
 import { getRmmGroup } from './services/rmm-group'
 import { getRmmMaterial, listRmmMaterials } from './services/rmm-material'
+import { getPromptAsset } from './services/prompt-asset'
 import { toAbsMediaPath } from './db'
 import type { VtTemplate } from '../shared/types'
 
@@ -219,6 +220,41 @@ function handleRequest(req: http.IncomingMessage, res: http.ServerResponse): voi
       return
     }
 
+    const promptRoutes = [
+      { prefix: 'ss', kind: 'SS' as const, sample: 'SS00001', label: '风格' },
+      { prefix: 'hk', kind: 'HK' as const, sample: 'HK00001', label: '勾子' }
+    ]
+    for (const route of promptRoutes) {
+      const match = pathname.match(new RegExp(`^/api/${route.prefix}/([^/]+)$`))
+      const assetId =
+        match?.[1] || (pathname === `/api/${route.prefix}` ? url.searchParams.get('id') : null)
+      if (match || pathname === `/api/${route.prefix}`) {
+        if (!assetId) {
+          sendJson(res, 400, {
+            ok: false,
+            error: `缺少${route.label} ID，例如 /api/${route.prefix}/${route.sample}`
+          })
+          return
+        }
+        const row = getPromptAsset(route.kind, decodeURIComponent(assetId))
+        if (!row) {
+          sendJson(res, 404, { ok: false, error: `未找到${route.label}：${assetId}` })
+          return
+        }
+        sendJson(res, 200, {
+          ok: true,
+          data: {
+            ...withAbsMedia(row as unknown as Record<string, unknown>, [
+              'demo_video_path',
+              'demo_pic_path'
+            ]),
+            tags: row.tag_names.join(',')
+          }
+        })
+        return
+      }
+    }
+
     sendJson(res, 404, {
       ok: false,
       error: '接口不存在',
@@ -229,7 +265,9 @@ function handleRequest(req: http.IncomingMessage, res: http.ServerResponse): voi
         'GET /api/mm/MM00001',
         'GET /api/sku/SKU00001',
         'GET /api/rmm/RMM00001',
-        'GET /api/rmm-group/RMMG00001'
+        'GET /api/rmm-group/RMMG00001',
+        'GET /api/ss/SS00001',
+        'GET /api/hk/HK00001'
       ]
     })
   } catch (e: unknown) {

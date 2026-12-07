@@ -1,6 +1,6 @@
 import { execRun, nextId, nowIso, queryAll, queryOne } from '../db'
-import type { RmmGroup, RmmGroupInput } from '../../shared/types'
-import { remoteCreateGroup, remoteUpdateGroup } from './rmm-remote'
+import type { RmmGroup, RmmGroupDetail, RmmGroupInput } from '../../shared/types'
+import { remoteCreateGroup, remoteGetGroupDetail, remoteUpdateGroup } from './rmm-remote'
 
 type RmmGroupRow = Omit<RmmGroup, 'material_count'>
 
@@ -133,4 +133,29 @@ export async function syncRmmGroup(id: string): Promise<RmmGroup> {
   }
 
   return getRmmGroup(id)!
+}
+
+// 获取分组详情（本地 + 远程组信息）
+export async function getRmmGroupDetail(id: string): Promise<RmmGroupDetail> {
+  const local = getRmmGroup(id)
+  if (!local) throw new Error('分组不存在')
+
+  if (!local.remote_group_local_id) {
+    return { local, remote: null, remote_error: null }
+  }
+
+  try {
+    const remote = await remoteGetGroupDetail(local.remote_group_local_id)
+    if (remote.status != null && remote.status !== local.remote_group_status) {
+      execRun(
+        `UPDATE rmm_group SET remote_group_status = ?, remote_group_id = COALESCE(?, remote_group_id), modify_time = ? WHERE id = ?`,
+        [remote.status, remote.groupId || null, nowIso(), id]
+      )
+    }
+    const refreshed = getRmmGroup(id) || local
+    return { local: refreshed, remote, remote_error: null }
+  } catch (e: unknown) {
+    const msg = e instanceof Error ? e.message : String(e)
+    return { local, remote: null, remote_error: msg }
+  }
 }

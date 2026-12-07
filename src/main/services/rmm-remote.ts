@@ -16,6 +16,21 @@ export type RemoteAssetDetail = {
   vendorUrl?: string | null
 }
 
+export type RemoteGroupDetail = {
+  id: number
+  groupId?: string
+  groupName?: string
+  groupDesc?: string | null
+  groupType?: string
+  provider?: string
+  pin?: string
+  appId?: string
+  refType?: number
+  status?: number
+  createTime?: string
+  updateTime?: string
+}
+
 const POLL_INTERVAL_MS = 3000
 const POLL_MAX_ATTEMPTS = 40
 
@@ -106,6 +121,15 @@ export async function remoteCreateAsset(payload: {
 // 删除远程素材
 export async function remoteDeleteAsset(remoteLocalId: number): Promise<void> {
   await rmmRequest('DELETE', `/v1/asset/${remoteLocalId}`)
+}
+
+// 查询远程素材组详情
+export async function remoteGetGroupDetail(remoteLocalId: number): Promise<RemoteGroupDetail> {
+  const result = await rmmRequest<{ group: RemoteGroupDetail }>(
+    'POST',
+    `/v1/asset/group/detail/${remoteLocalId}`
+  )
+  return result.group
 }
 
 // 查询远程素材详情

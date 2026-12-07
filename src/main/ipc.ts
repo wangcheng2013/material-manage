@@ -22,10 +22,12 @@ import * as mmService from './services/mm'
 import * as pdService from './services/pd'
 import * as rmmGroupService from './services/rmm-group'
 import * as rmmMaterialService from './services/rmm-material'
+import * as promptAssetService from './services/prompt-asset'
 import type {
   ListQuery,
   MmInput,
   PdInput,
+  PromptAssetInput,
   RmmConfigInput,
   RmmGroupInput,
   RmmListQuery,
@@ -140,6 +142,38 @@ export function registerIpc(): void {
   )
   ipcMain.handle('pd:remove', (_e, id: string) => wrap(() => pdService.removePd(id)))
 
+  ipcMain.handle('ss:list', (_e, query: ListQuery) =>
+    wrap(() => promptAssetService.listPromptAssets('SS', query || {}))
+  )
+  ipcMain.handle('ss:get', (_e, id: string) =>
+    wrap(() => promptAssetService.getPromptAsset('SS', id))
+  )
+  ipcMain.handle('ss:create', (_e, input: PromptAssetInput) =>
+    wrap(() => promptAssetService.createPromptAsset('SS', input))
+  )
+  ipcMain.handle('ss:update', (_e, id: string, input: PromptAssetInput) =>
+    wrap(() => promptAssetService.updatePromptAsset('SS', id, input))
+  )
+  ipcMain.handle('ss:remove', (_e, id: string) =>
+    wrap(() => promptAssetService.removePromptAsset('SS', id))
+  )
+
+  ipcMain.handle('hk:list', (_e, query: ListQuery) =>
+    wrap(() => promptAssetService.listPromptAssets('HK', query || {}))
+  )
+  ipcMain.handle('hk:get', (_e, id: string) =>
+    wrap(() => promptAssetService.getPromptAsset('HK', id))
+  )
+  ipcMain.handle('hk:create', (_e, input: PromptAssetInput) =>
+    wrap(() => promptAssetService.createPromptAsset('HK', input))
+  )
+  ipcMain.handle('hk:update', (_e, id: string, input: PromptAssetInput) =>
+    wrap(() => promptAssetService.updatePromptAsset('HK', id, input))
+  )
+  ipcMain.handle('hk:remove', (_e, id: string) =>
+    wrap(() => promptAssetService.removePromptAsset('HK', id))
+  )
+
   ipcMain.handle('rmm:getConfig', () => wrap(() => getRmmConfig()))
   ipcMain.handle('rmm:setConfig', (_e, input: RmmConfigInput) => wrap(() => setRmmConfig(input)))
 
@@ -156,6 +190,9 @@ export function registerIpc(): void {
   ipcMain.handle('rmmGroup:remove', (_e, id: string) => wrap(() => rmmGroupService.removeRmmGroup(id)))
   ipcMain.handle('rmmGroup:sync', (_e, id: string) =>
     asyncWrap(() => rmmGroupService.syncRmmGroup(id))
+  )
+  ipcMain.handle('rmmGroup:detail', (_e, id: string) =>
+    asyncWrap(() => rmmGroupService.getRmmGroupDetail(id))
   )
 
   ipcMain.handle('rmmMaterial:list', (_e, query: RmmListQuery) =>

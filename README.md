@@ -119,4 +119,23 @@ npm run export:aitemplate
 
 字段映射：`prompt` ← `main_prompt`；`categoryId` ← 匹配到的标签 TG 编号。
 
-可用环境变量覆盖路径：`MATERIAL_DATA_DIR`、`AITEMPLATE_JSON`、`AITEMPLATE_VIDEOS`、`AITEMPLATE_CATEGORIES`。
+可用环境变量覆盖路径：`MATERIAL_DATA_DIR`、`AITEMPLATE_JSON`、`AITEMPLATE_VIDEOS`、`AITEMPLATE_CATEGORIES`
+
+## 导出到灵境
+
+将视频模板的示例视频和提示词导出到灵境目录：
+
+```powershell
+npm run export:lingjing
+```
+
+默认输出：`D:\Document\Vedios\Brandon\202610199灵境创意`
+
+- 示例视频：`video/`（文件名为模板编号，如 `video/VT00001.mp4`）
+- 表格：`lingjing.xls`
+
+四列依次为：视频模板 id、创意提示词、引导提示词、视频相对路径。没有示例视频的模板会跳过。
+
+可用环境变量覆盖输出目录：`LINGJING_OUT`。数据目录同样读取 `MATERIAL_DATA_DIR`。
+
+
